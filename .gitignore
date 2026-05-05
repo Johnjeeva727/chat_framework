@@ -1,0 +1,55 @@
+# --- Environment Variables & Secrets (CRITICAL) ---
+.env
+.env.local
+.env.*
+!.env.example
+configs/secrets.yaml
+**/secrets.py
+
+# --- Python / Environment ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+.python-version
+.pytest_cache/
+.mypy_cache/
+
+# --- IDE & Editors ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# --- Infrastructure & Docker ---
+.terraform/
+*.tfstate
+*.tfstate.*
+.docker/
+# Avoid ignoring docker-compose.yml, but ignore local overrides
+docker-compose.override.yml
+
+# --- Data & Local Databases ---
+data/*.json
+chroma/
+chroma_data/
+faiss_index/
+*.db
+*.sqlite3
+*.log
+
+# --- Project Specific ---
+# Ignore the actual UI build output
+ui/build/
+ui/dist/
+node_modules/
+ui/node_modules/
+
+# --- Documentation / Temp ---
+site/
+temp/
+tmp/

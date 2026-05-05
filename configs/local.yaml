@@ -1,0 +1,50 @@
+logging:
+  level: "INFO"
+  json: false            # human-readable logs in local Docker Desktop
+
+llm:
+  provider: "azure_openai"
+  intent_provider: "azure_openai"
+
+embeddings:
+  provider: "azure_openai"
+
+vector_store:
+  provider: "chromadb"
+  # Fixed Docker service name and port — always chromadb:8000 inside Docker network
+  host: "chromadb"
+  port: 8000
+  collection_name: "enterprise_policy_docs"
+
+storage:
+  provider: "azure_blob"
+  local_root_dir: "./data/storage"
+
+auth:
+  provider: "local"
+
+secrets:
+  provider: "env"
+
+cache:
+  enabled: true
+  host: "redis-cache"
+  port: 6379
+  db: 0
+  ttl_seconds: 3600
+rag:
+  hybrid_enabled: true
+  enable_query_rewrite: true
+  query_rewrite_count: 3
+  rrf_k: 60
+  keyword_fetch_limit: 300
+  min_evidence_docs: 1
+  min_average_score: 0.20
+  min_max_score: 0.30
+  max_context_docs: 4
+  max_chars_per_doc: 1200
+
+auto_index:
+  enabled: true
+  interval_seconds: 300
+  run_on_startup: true

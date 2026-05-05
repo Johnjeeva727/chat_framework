@@ -1,0 +1,9 @@
+{
+  "name": "tool_selection",
+  "description": "Selects the right tools for the current user query",
+  "input_variables": [
+    "user_query",
+    "tool_descriptions"
+  ],
+  "template": "You are an enterprise AI assistant.\n\nAvailable Tools:\n{tool_descriptions}\n\nUser Query:\n{user_query}\n\nInstructions:\n- Identify ALL relevant tools\n- Return JSON ONLY\n- Format:\n{{\n  \"actions\": [\n    {{\n      \"tool\": \"<tool_name>\",\n      \"parameters\": {{...}}\n    }}\n  ]\n}}"
+}

@@ -1,0 +1,52 @@
+metadata:
+  valid_values:
+    policy_type:
+      - leave
+      - travel
+      - domestic_travel
+      - foreign_travel
+      - relocation
+      - attendance
+      - payroll
+      - reimbursement
+      - insurance
+      - salary_on_demand
+      - meal_card
+    country:
+      - india
+      - uae
+      - usa
+      - uk
+      - china
+      - poland
+      - singapore
+    region:
+      - apac
+      - emea
+      - amer
+      - global
+    department:
+      - hr
+      - it
+      - finance
+      - admin
+      - operations
+
+  versioning:
+    tie_break_order:
+      - effective_date
+      - version
+      - blob_last_modified
+    prefer_with_version: true
+    prefer_with_effective_date: true
+
+  retrieval:
+    preferred_filter_order:
+      - policy_type
+      - country
+      - region
+      - department
+      - is_latest
+    always_apply:
+      is_latest: true
+    minimum_filtered_results: 2

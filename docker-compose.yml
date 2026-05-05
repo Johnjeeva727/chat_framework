@@ -1,0 +1,207 @@
+version: "3.9"
+
+# ============================================================
+#  Enterprise Chatbot Framework — docker-compose.yml  (Auth-integrated)
+#
+#  Local:   cp .env.local .env  &&  docker compose up --build
+#  VM:      cp .env.prod  .env  &&  docker compose up --build -d
+#
+#  Services (startup order enforced via healthchecks)
+#  ─────────────────────────────────────────────────
+#  postgres      PostgreSQL 16   source of truth  (users, sessions, history)
+#  redis-cache   Redis 7         hot cache / session context
+#  chromadb      ChromaDB        vector store for RAG
+#  chatbot-backend  FastAPI app  waits for all three healthy
+#
+#  Ports exposed to host (127.0.0.1 only — NOT public internet)
+#  ──────────────────────────────────────────────────────────
+#  5432  PostgreSQL
+#  6379  Redis
+#  8001  ChromaDB  (maps to container 8000)
+#  8000  FastAPI   (public — NGINX proxies this in prod)
+# ============================================================
+
+services:
+
+  # ────────────────────────────────────────────────────────
+  #  POSTGRESQL  (source of truth)
+  # ────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: chatbot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:        ${POSTGRES_USER}
+      POSTGRES_PASSWORD:    ${POSTGRES_PASSWORD}
+      POSTGRES_DB:          ${POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "work_mem=8MB"
+      - "-c"
+      - "maintenance_work_mem=64MB"
+      - "-c"
+      - "max_connections=50"
+      - "-c"
+      - "log_min_duration_statement=500"
+      - "-c"
+      - "log_statement=none"
+    ports:
+      # 127.0.0.1 only — inspect with:
+      # psql -h 127.0.0.1 -p 5432 -U $POSTGRES_USER $POSTGRES_DB
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Schema auto-runs on first container start (idempotent via ON CONFLICT)
+      - ./sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+    networks:
+      - chatbot-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  # ────────────────────────────────────────────────────────
+  #  REDIS  (hot cache / session store)
+  # ────────────────────────────────────────────────────────
+  redis-cache:
+    image: redis:7-alpine
+    container_name: redis-cache
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - "900 1"
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - chatbot-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ────────────────────────────────────────────────────────
+  #  CHROMADB  (vector store for RAG)
+  # ────────────────────────────────────────────────────────
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: chromadb
+    restart: unless-stopped
+    environment:
+      IS_PERSISTENT:        "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - chromadb_data:/data
+    networks:
+      - chatbot-net
+    healthcheck:
+      test: ["CMD-SHELL", "true"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 1
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ────────────────────────────────────────────────────────
+  #  CHATBOT BACKEND  (FastAPI / uvicorn)
+  # ────────────────────────────────────────────────────────
+  chatbot-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chatbot-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # ── Intra-container networking (always Docker service names) ───────
+      REDIS_HOST:            redis-cache
+      REDIS_PORT:            "6379"
+      REDIS_ENABLED:         "true"
+      SESSION_STORE_BACKEND: redis
+      VECTOR_DB_HOST:        chromadb
+      VECTOR_DB_PORT:        "8000"
+      # POSTGRES_DSN must use hostname "postgres" (Docker service name).
+      # Set in .env — the DSN hostname must NOT be localhost.
+      # Example: postgresql://chatbotuser:pass@postgres:5432/chatbotdb
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+    volumes:
+      - ./configs:/app/configs:ro
+      # Frontend static build served by FastAPI at /ui
+      # After `npm run build` in ui/, the dist/ folder is mounted here
+      - ./ui/dist:/app/ui/dist:ro
+      # NOTE: ./data mount intentionally removed — IndexRegistry now uses
+      # Redis as primary store, filesystem is never touched in production.
+    networks:
+      - chatbot-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+
+# ──────────────────────────────────────────────────────────────────────
+#  VOLUMES
+# ──────────────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  chromadb_data:
+    driver: local
+
+
+# ──────────────────────────────────────────────────────────────────────
+#  NETWORK
+# ──────────────────────────────────────────────────────────────────────
+networks:
+  chatbot-net:
+    driver: bridge

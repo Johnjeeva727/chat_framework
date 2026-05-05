@@ -1,0 +1,23 @@
+logging:
+  level: "INFO"
+  json: true
+
+llm:
+  provider: "azure_openai"
+  intent_provider: "azure_openai"
+
+embeddings:
+  provider: "azure_openai"
+
+vector_store:
+  provider: "in_memory"
+
+storage:
+  provider: "azure_blob"
+  local_root_dir: "./data/storage"
+
+auth:
+  provider: "local"
+
+secrets:
+  provider: "env"

@@ -1,0 +1,33 @@
+app:
+  env: "production"
+  cors:
+    enabled: true
+    allow_origins:
+      - "https://your-domain.com"
+
+llm:
+  provider: "azure_openai"
+  intent_provider: "azure_openai"
+
+embeddings:
+  provider: "azure_openai"
+
+vector_store:
+  provider: "chromadb"
+  host: "${VECTOR_DB_HOST}"     # injected by docker-compose (chromadb)
+  port: "${VECTOR_DB_PORT}"     # injected by docker-compose (8000)
+  collection_name: "enterprise_policy_docs"
+
+storage:
+  provider: "azure_blob"
+
+cache:
+  enabled: true
+  host: "${REDIS_HOST}"         # injected by docker-compose (redis-cache)
+  port: "${REDIS_PORT}"         # injected by docker-compose (6379)
+  db: 0
+  ttl_seconds: 3600
+
+logging:
+  level: "INFO"
+  json: true

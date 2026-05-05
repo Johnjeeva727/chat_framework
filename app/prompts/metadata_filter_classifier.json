@@ -1,0 +1,8 @@
+{
+  "name": "metadata_filter_classifier",
+  "description": "Optional metadata filter classification prompt for mapping a query to a document domain",
+  "input_variables": [
+    "query"
+  ],
+  "template": "Classify the query into one of the following domains:\n\n1. Leave\n2. Travel and Relocation\n3. Compensation and Benefits\n\nReturn ONLY the domain name.\n\nQuery: {query}"
+}

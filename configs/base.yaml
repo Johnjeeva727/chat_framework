@@ -1,0 +1,94 @@
+app:
+  name: "Enterprise Chatbot Framework"
+  env: "local"
+  cors:
+    enabled: true
+    allow_origins: ["*"]
+
+llm:
+  provider: "azure_openai"
+  intent_provider: "azure_openai"
+  token_count_model: "gpt-4o-mini"
+  max_input_tokens: 8192
+  reserved_output_tokens: 1024
+
+embeddings:
+  provider: "azure_openai"
+
+vector_store:
+  provider: "in_memory"
+
+storage:
+  provider: "azure_blob"
+  local_root_dir: "./data/storage"
+  azure_blob_account_url: ""
+  azure_blob_container: ""
+  s3_bucket: ""
+  aws_region: "ap-south-1"
+
+auth:
+  provider: "local"
+
+secrets:
+  provider: "env"
+
+cache:
+  enabled: false
+  host: "localhost"
+  port: 6379
+  db: 0
+  ttl_seconds: 3600
+
+semantic_cache:
+  enabled: true
+  provider: "in_memory"
+  scope_prefix: "chat"
+  ttl_seconds: 1800
+  similarity_threshold: 0.72
+  validation_threshold: 0.80
+  candidate_limit: 5
+  embedding_precision: 6
+  context_bonus: 0.05
+  reranking_enabled: true
+  min_store_confidence: 0.7
+  shortlist_limit: 24
+  index:
+    provider: "faiss_hnsw"
+    hnsw_m: 32
+    ef_search: 64
+    refresh_interval_seconds: 15
+  cacheable_query_rules:
+    allow_cache_classes: ["user", "org", "global"]
+    blocked_cache_classes: ["non-cacheable"]
+    block_patterns:
+      - "\\b(password|otp|token|secret|credential)\\b"
+      - "\\b(my|mine|salary|payslip|ticket|claim|employee id|email|phone|mobile|account)\\b"
+
+answer_views:
+  enabled: true
+  default: "concise"
+  apply_default: false
+  apply_on_cache_hit: true
+  concise_instruction: "Rewrite the answer into a short, direct response. Preserve facts, caveats, and any source references."
+  detailed_instruction: "Rewrite the answer into a more detailed explanation with clear structure when helpful. Preserve facts, caveats, and any source references."
+
+metrics:
+  enabled: false
+  provider: "in_memory"
+
+rag:
+  hybrid_enabled: true
+  enable_query_rewrite: true
+  query_rewrite_count: 3
+  rrf_k: 60
+  keyword_fetch_limit: 300
+  min_evidence_docs: 1
+  min_average_score: 0.20
+  min_max_score: 0.30
+  max_context_docs: 4
+  max_chars_per_doc: 1200
+
+auto_index:
+  enabled: true
+  interval_seconds: 300
+  run_on_startup: true

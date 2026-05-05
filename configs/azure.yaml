@@ -1,0 +1,39 @@
+app:
+  env: "azure"
+  cors:
+    enabled: true
+    allow_origins:
+      - "https://your-domain.com"
+
+llm:
+  provider: "azure_openai"
+  intent_provider: "azure_openai"
+
+embeddings:
+  provider: "azure_openai"
+
+vector_store:
+  provider: "chromadb"
+  host: "chromadb"
+  port: 8001
+
+cache:
+  enabled: true
+  host: "redis-cache"
+  port: 6379
+  ttl_seconds: 3600
+
+storage:
+  provider: "azure_blob"
+  azure_blob_account_url: "https://<your-storage-account>.blob.core.windows.net"
+  azure_blob_container: "enterprise-chatbot"
+
+auth:
+  provider: "azure_ad"
+
+secrets:
+  provider: "azure_key_vault"
+
+logging:
+  level: "INFO"
+  json: true

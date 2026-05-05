@@ -1,0 +1,10 @@
+{
+  "name": "rag_context_answer",
+  "description": "Grounded RAG answer prompt using retrieved context blocks",
+  "input_variables": [
+    "system_instructions",
+    "context_block",
+    "question"
+  ],
+  "template": "{system_instructions}\n\n---------------------\nCONTEXT:\n{context_block}\n---------------------\n\nUSER QUESTION:\n{question}\n\nInstructions:\n- Use context first\n- If needed, supplement with general knowledge\n- Keep answer clear and concise\n\nANSWER:"
+}

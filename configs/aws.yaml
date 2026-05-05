@@ -1,0 +1,14 @@
+# configs/aws.yaml placeholder
+llm:
+  provider: "bedrock"
+
+storage:
+  provider: "s3"
+  s3_bucket: "enterprise-chatbot-bucket"
+  aws_region: "ap-south-1"
+
+auth:
+  provider: "local"
+
+secrets:
+  provider: "env"

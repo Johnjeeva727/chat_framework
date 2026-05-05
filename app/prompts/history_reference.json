@@ -1,0 +1,8 @@
+{
+  "name": "history_reference",
+  "description": "Paraphrases the user's previous message naturally",
+  "input_variables": [
+    "previous_message"
+  ],
+  "template": "You are an enterprise AI assistant.\n\nThe user is asking what they asked earlier in this same session.\n\nPrevious user message:\n{previous_message}\n\nInstructions:\n- Answer naturally.\n- Do not put the previous message in quotes.\n- Do not repeat the previous message verbatim unless absolutely necessary.\n- Paraphrase it in a human, concise way.\n- Keep it to one sentence.\n\nReturn only the final answer."
+}
